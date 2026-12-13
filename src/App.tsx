@@ -7,6 +7,7 @@ import Shell from './components/Shell';
 import { Loading, Notice, PageTitle } from './components/UI';
 import Login, { homeFor } from './pages/Login';
 const Employee = lazy(() => import('./pages/Employee'));
+const Incidents = lazy(() => import('./pages/Incidents'));
 const Policies = lazy(() => import('./pages/Policies'));
 const Confirm = lazy(() => import('./pages/Confirm'));
 const History = lazy(() => import('./pages/History'));
@@ -29,8 +30,8 @@ export function Protected({ roles }: { roles: Role[] }) {
 export default function App() {
   return <Suspense fallback={<Loading />}><Routes><Route path="/login" element={<Login />} />
     <Route element={<Protected roles={['kiosk']} />}><Route path="quiosco" element={<Kiosk />} /></Route>
-    <Route element={<Protected roles={['employee']} />}><Route element={<Shell />}><Route index element={<Employee />} /><Route path="aceptacion" element={<Policies />} /><Route path="c" element={<Confirm />} /><Route path="historial" element={<History />} /></Route></Route>
-    <Route element={<Protected roles={['owner', 'admin']} />}><Route element={<Shell />}><Route path="admin" element={<Dashboard />} /><Route path="admin/empleados" element={<Members />} /><Route path="admin/registros" element={<Records />} /><Route path="admin/reportes" element={<Reports />} /><Route path="admin/configuracion" element={<Settings />} /></Route></Route>
+    <Route element={<Protected roles={['employee']} />}><Route element={<Shell />}><Route index element={<Employee />} /><Route path="aceptacion" element={<Policies />} /><Route path="c" element={<Confirm />} /><Route path="historial" element={<History />} /><Route path="incidencias" element={<Incidents />} /></Route></Route>
+    <Route element={<Protected roles={['owner', 'admin']} />}><Route element={<Shell />}><Route path="admin" element={<Dashboard />} /><Route path="admin/empleados" element={<Members />} /><Route path="admin/registros" element={<Records />} /><Route path="admin/incidencias" element={<Incidents />} /><Route path="admin/reportes" element={<Reports />} /><Route path="admin/configuracion" element={<Settings />} /></Route></Route>
     <Route path="*" element={<main className="standalone"><PageTitle title="Esta página no existe" /><Link to="/">Volver al inicio</Link></main>} />
   </Routes></Suspense>;
 }

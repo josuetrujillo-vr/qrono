@@ -82,6 +82,8 @@ El QR rota por slots de 30 segundos y admite actual/anterior: su validez real es
 
 ## Datos, correcciones y exportaciones
 
+Las personas empleadas pueden solicitar incidencias desde el calendario. Cada solicitud queda pendiente hasta que un administrador la apruebe o rechace; la decisión y el responsable se conservan. El calendario de administración permite consultar las solicitudes de la empresa. Las incidencias no alteran las marcas, no calculan saldos de vacaciones ni nómina y no incluyen adjuntos. El motivo debe evitar información médica detallada. Adopción no forma parte del catálogo actual.
+
 - Las marcas, correcciones, documentos, aceptaciones y auditoría rechazan UPDATE/DELETE/TRUNCATE. Las correcciones no modifican el original. Una inserción administrativa también puede anularse mediante otra corrección.
 - Las marcas se serializan por empleado con advisory lock. El hash incluye la hora UTC con seis decimales; `chain_index` permite un orden inequívoco.
 - El QR prueba posesión del código temporal; una fotografía compartida dentro de su vigencia sigue siendo utilizable. No acredita presencia física por sí solo.

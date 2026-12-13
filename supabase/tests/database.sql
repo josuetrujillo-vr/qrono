@@ -95,4 +95,24 @@ set local role service_role;
 select testing.fails('delete from time_events','service role no borra marcas');
 select testing.fails('update audit_log set action=''alterado''','service role no modifica auditorÃ­a');
 reset role;
+
+-- Solicitudes de incidencias: aislamiento, decisiones y auditoría.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select create_incident_request('imss_disability','2026-12-01','2026-12-02','Solicitud de prueba');
+select testing.ok((select count(*)=1 from incident_requests where status='pending'),'incidencia creada pendiente');
+select testing.fails($q$select create_incident_request('adoption','2026-12-01','2026-12-02','Solicitud de prueba')$q$,'adopción no disponible');
+select testing.fails($q$select create_incident_request('paid_leave','2026-12-02','2026-12-01','Solicitud de prueba')$q$,'fechas inválidas rechazadas');
+select testing.fails($q$select create_incident_request('overtime','2026-12-02','2026-12-02','Solicitud de prueba','18:00','17:00')$q$,'horas inválidas rechazadas');
+select testing.fails($q$select review_incident_request((select id from incident_requests limit 1),'approved')$q$,'empleado no aprueba');
+select testing.fails($q$update incident_requests set status='approved'$q$,'empleado no modifica directamente');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select testing.ok((select count(*)=0 from incident_requests),'empleado no lee incidencias ajenas');
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+select testing.ok((select count(*)=0 from incident_requests),'otra empresa no lee incidencias');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000010',true);
+select review_incident_request((select id from incident_requests limit 1),'approved');
+select testing.ok((select count(*)=1 from incident_requests where status='approved' and reviewed_by=auth.uid()),'administrador aprueba y queda registrado');
+select testing.fails($q$select review_incident_request((select id from incident_requests limit 1),'rejected')$q$,'no se revisa dos veces');
+reset role;
 rollback;

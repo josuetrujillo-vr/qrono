@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Clock3, LogOut, LayoutDashboard, Users, ListChecks, ChartNoAxesCombined, Settings, ScanLine, History } from 'lucide-react';
+import { Clock3, LogOut, LayoutDashboard, Users, ListChecks, ChartNoAxesCombined, Settings, ScanLine, History, CalendarDays } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { getDb } from '../lib/supabase';
 import { useOnline } from '../hooks/useOnline';
@@ -8,8 +8,8 @@ export default function Shell() {
   const { member, org } = useAuth(); const online = useOnline(); const action = useAction(); const admin = member?.role === 'admin' || member?.role === 'owner';
   const items = admin ? [
     ['/admin', 'Resumen', LayoutDashboard], ['/admin/empleados', 'Personas', Users], ['/admin/registros', 'Registros', ListChecks],
-    ['/admin/reportes', 'Reportes', ChartNoAxesCombined], ['/admin/configuracion', 'Configuración', Settings],
-  ] as const : [['/', 'Mi jornada', ScanLine], ['/historial', 'Historial', History]] as const;
+    ['/admin/incidencias', 'Incidencias', CalendarDays], ['/admin/reportes', 'Reportes', ChartNoAxesCombined], ['/admin/configuracion', 'Configuración', Settings],
+  ] as const : [['/', 'Mi jornada', ScanLine], ['/historial', 'Historial', History], ['/incidencias', 'Incidencias', CalendarDays]] as const;
   return <div className="app-shell"><aside className="sidebar"><NavLink className="brand" to={admin ? '/admin' : '/'}><span className="brand-icon"><Clock3 size={24} /></span>qrono<span className="brand-dot">.</span></NavLink>
     <div className="org-label"><span className="eyebrow">CENTRO DE TRABAJO</span><strong>{org?.name}</strong></div>
     <nav aria-label="Navegación principal">{items.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/' || to === '/admin'}><Icon size={20} />{label}</NavLink>)}</nav>

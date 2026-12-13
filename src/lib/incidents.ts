@@ -1,0 +1,21 @@
+export interface IncidentType { id: string; label: string }
+export const incidentTypes: IncidentType[] = [
+  { id: 'imss_disability', label: 'Incapacidad IMSS' },
+  { id: 'hours_swap', label: 'Permuta horas' },
+  { id: 'justified_absence', label: 'Ausencia justificada' },
+  { id: 'unjustified_absence', label: 'Falta injustificada' },
+  { id: 'justified_lateness', label: 'Retardo justificado' },
+  { id: 'overtime_rest', label: 'Descanso con horas extra' },
+  { id: 'lft_vacation', label: 'Vacaciones LFT' },
+  { id: 'additional_vacation', label: 'Vacaciones adicionales - fuerza mayor' },
+  { id: 'overtime', label: 'Horas extra' },
+  { id: 'company_vacation', label: 'Vacaciones prestación empresa' },
+  { id: 'paid_leave', label: 'Permiso con goce de sueldo' },
+  { id: 'unpaid_leave', label: 'Permiso sin goce de sueldo' },
+  { id: 'disciplinary_suspension', label: 'Suspensión disciplinaria' },
+  { id: 'marriage', label: 'Matrimonio' },
+  { id: 'paternity', label: 'Paternidad' },
+  { id: 'bereavement', label: 'Luto' },
+  { id: 'child_illness', label: 'Enfermedad de hijos menores' },
+  { id: 'maternity', label: 'Maternidad' },
+];
