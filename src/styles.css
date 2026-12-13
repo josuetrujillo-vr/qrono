@@ -16,5 +16,16 @@
 .incident-calendar > button { min-height: 48px; border: 1px solid var(--line); border-radius: 8px; background: transparent; cursor: pointer; color: inherit; }
 .incident-calendar > button.selected { outline: 2px solid #287b67; }
 .incident-calendar > button.other-month { opacity: .45; }
-.incident-calendar small { display: block; color: #287b67; font-weight: bold; }
+.incident-marks { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px; margin-top: 3px; }
+.incident-marks small { min-width: 16px; padding: 0 3px; border-radius: 8px; color: white; font-size: .65rem; font-weight: bold; }
+.incident-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; font-size: .75rem; color: var(--muted); }
+.incident-legend span { display: flex; align-items: center; gap: 6px; }
+.incident-legend i { width: 10px; height: 10px; border-radius: 50%; }
+.incident-marks .pending, .incident-legend .pending { background: #925a07; }
+.incident-marks .approved, .incident-legend .approved { background: var(--green); }
+.incident-marks .rejected, .incident-legend .rejected { background: #982f33; }
+.incident-types { list-style: none; padding: 0; margin: 0; }
+.incident-type { padding: 10px 0; border-top: 1px solid var(--line); }
+.incident-type-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.incident-type-form input { flex: 1; min-width: 200px; min-height: 40px; padding: 8px 12px; border: 1px solid #cad4e1; border-radius: 8px; }
 .incident-entry { padding: 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

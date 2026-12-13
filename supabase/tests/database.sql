@@ -99,6 +99,11 @@ reset role;
 -- Solicitudes de incidencias: aislamiento, decisiones y auditoría.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select testing.ok((select count(*)=18 and count(*) filter (where code='adoption')=0 from incident_types),'catálogo inicial de 18 tipos sin adopción');
+select testing.fails($q$select save_incident_type(null,'Tipo del empleado')$q$,'empleado no edita el catálogo');
+select testing.fails($q$update incident_types set label='Alterado'$q$,'empleado no modifica tipos directamente');
+select testing.fails($q$select create_incident_request('paid_leave','2026-12-02','2026-12-02','Solicitud de prueba','09:00',null)$q$,'hora incompleta rechazada');
+select testing.fails($q$select create_incident_request('paid_leave','2026-12-02','2026-12-02','  x ')$q$,'motivo demasiado corto rechazado');
 select create_incident_request('imss_disability','2026-12-01','2026-12-02','Solicitud de prueba');
 select testing.ok((select count(*)=1 from incident_requests where status='pending'),'incidencia creada pendiente');
 select testing.fails($q$select create_incident_request('adoption','2026-12-01','2026-12-02','Solicitud de prueba')$q$,'adopción no disponible');
@@ -114,5 +119,35 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000010'
 select review_incident_request((select id from incident_requests limit 1),'approved');
 select testing.ok((select count(*)=1 from incident_requests where status='approved' and reviewed_by=auth.uid()),'administrador aprueba y queda registrado');
 select testing.fails($q$select review_incident_request((select id from incident_requests limit 1),'rejected')$q$,'no se revisa dos veces');
+select testing.ok((select count(*)=2 from audit_log where action in ('incident_created','incident_reviewed')),'creación y revisión quedan auditadas');
+
+-- Catálogo editable por empresa.
+select save_incident_type('imss_disability','Incapacidad médica',false);
+select testing.ok((select label='Incapacidad médica' and not active from incident_types where code='imss_disability'),'administrador renombra y desactiva');
+select testing.ok((select incident_label='Incapacidad IMSS' from incident_requests),'el historial conserva el nombre original');
+select set_config('test.custom_type',save_incident_type(null,'  Capacitación externa  '),true);
+select testing.ok((select label='Capacitación externa' and active from incident_types where code=current_setting('test.custom_type')),'administrador agrega un tipo propio');
+select testing.fails($q$select save_incident_type(null,'capacitación externa')$q$,'nombres repetidos rechazados');
+select testing.fails($q$select save_incident_type(null,' ')$q$,'nombre vacío rechazado');
+select set_config('test.request',(select id from incident_requests limit 1)::text,true);
+select testing.ok((select count(*)=2 from audit_log where action='incident_type_saved'),'cambios del catálogo auditados');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select testing.fails($q$select create_incident_request('imss_disability','2026-12-05','2026-12-05','Solicitud de prueba')$q$,'tipo desactivado no disponible');
+select create_incident_request(current_setting('test.custom_type'),'2026-12-05','2026-12-05','Solicitud de prueba');
+select testing.ok((select count(*)=1 from incident_requests where incident_label='Capacitación externa' and status='pending'),'tipo propio disponible para su empresa');
+
+reset role;
+insert into auth.users(id,email) values ('20000000-0000-4000-8000-000000000002','admin@otra.test');
+insert into members(user_id,org_id,role,full_name) values
+ ('20000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','admin','Administración ajena');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+select testing.ok((select count(*)=0 from incident_requests),'administrador de otra empresa no lee solicitudes');
+select testing.ok((select count(*)=18 and bool_and(org_id='00000000-0000-4000-8000-000000000002') from incident_types),'cada empresa ve solo su catálogo');
+select testing.ok((select label='Incapacidad IMSS' and active from incident_types where code='imss_disability'),'los cambios no afectan a otra empresa');
+select testing.fails($q$select save_incident_type(current_setting('test.custom_type'),'Ajeno',true)$q$,'no edita tipos de otra empresa');
+select testing.fails($q$select review_incident_request(current_setting('test.request')::uuid,'approved')$q$,'no revisa solicitudes ajenas');
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+select testing.fails($q$select create_incident_request(current_setting('test.custom_type'),'2026-12-05','2026-12-05','Solicitud de prueba')$q$,'no usa tipos de otra empresa');
 reset role;
 rollback;

@@ -4,7 +4,10 @@ const org={id:'00000000-0000-4000-8000-000000000001',name:'Taller Horizonte',slu
 const policies=['aviso_privacidad','acuerdo_registro'].map((kind,i)=>({id:`policy-${i}`,org_id:org.id,kind,version:1,body_markdown:'REVISAR CON ABOGADO. Documento de prueba con información de privacidad.',created_at:new Date().toISOString()}));
 async function setup(page:Page,role='employee',accepted=true){
  const member={user_id:'10000000-0000-4000-8000-000000000001',org_id:org.id,role,employee_number:'001',full_name:role==='kiosk'?'Recepción':'Ana García',active:true};
- const events:Record<string,unknown>[]=[];const captures:Record<string,unknown>[]=[];
+ const events:Record<string,unknown>[]=[];const captures:Record<string,unknown>[]=[];const saved:Record<string,unknown>[]=[];
+ const today=new Date().toLocaleDateString('sv-SE');
+ const types=[{org_id:org.id,code:'paid_leave',label:'Permiso con goce de sueldo',active:true,position:10},{org_id:org.id,code:'custom_1',label:'Capacitación externa',active:true,position:1000},{org_id:org.id,code:'custom_2',label:'Tipo retirado',active:false,position:1000}];
+ const requests=[{id:'request-1',org_id:org.id,member_id:member.user_id,incident_type:'paid_leave',incident_label:'Permiso con goce de sueldo',start_date:today,end_date:today,start_time:null,end_time:null,reason:'Trámite personal',status:'pending',reviewed_by:null,reviewed_at:null,review_note:null}];
  await page.route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request();const path=new URL(req.url()).pathname;const input=req.postDataJSON()??{};let data:unknown=[];
   if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'}});return}
@@ -14,6 +17,9 @@ async function setup(page:Page,role='employee',accepted=true){
    data={access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'test-refresh',user};
   }else if(path.endsWith('/members')) data=req.headers().accept?.includes('object')?member:[member];
   else if(path.endsWith('/organizations'))data=org;
+  else if(path.endsWith('/incident_types'))data=types;
+  else if(path.endsWith('/incident_requests'))data=requests;
+  else if(path.endsWith('/save_incident_type')){saved.push(input);data=input.p_code??'custom_3';}
   else if(path.endsWith('/policy_documents'))data=policies;
   else if(path.endsWith('/policy_acceptances'))data=accepted?policies.map(p=>({document_id:p.id})):[];
   else if(path.endsWith('/accept_current_policies')){accepted=true;data=null;}
@@ -30,7 +36,7 @@ async function setup(page:Page,role='employee',accepted=true){
   }
   await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},body:JSON.stringify(data)});
  });
- return {captures};
+ return {captures,saved};
 }
 async function login(page:Page,admin=false){
  if(admin){await page.getByRole('tab',{name:'Administrador'}).click();await page.getByLabel('Correo electrónico').fill('admin@test.local');await page.getByLabel('Contraseña',{exact:true}).fill(crypto.randomUUID())}
@@ -59,6 +65,21 @@ test('administración navega por personas, registros, reportes y configuración'
  await page.getByRole('link',{name:'Registros',exact:true}).click();await expect(page.getByRole('heading',{name:'Registros de jornada',exact:true})).toBeVisible();
  await page.getByRole('link',{name:'Reportes',exact:true}).click();await expect(page.getByRole('button',{name:'Bitácora completa · CSV'})).toBeVisible();
  await page.getByRole('link',{name:'Configuración',exact:true}).click();await expect(page.getByRole('heading',{name:'Configuración',exact:true})).toBeVisible();
+});
+test('empleado ve sus incidencias y solo los tipos activos de su empresa, sin desbordar en móvil',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await setup(page);await page.goto('/login');await login(page);await page.getByRole('link',{name:'Incidencias',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Incidencias',exact:true})).toBeVisible();await expect(page.getByText('Trámite personal')).toBeVisible();
+ await expect(page.getByLabel('Tipo de incidencia').locator('option')).toHaveText(['Permiso con goce de sueldo','Capacitación externa']);
+ await expect(page.getByRole('heading',{name:'Tipos de incidencia de la empresa'})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:'.local/incidents-mobile.png',fullPage:true});
+});
+test('administración revisa pendientes y personaliza el catálogo',async({page})=>{
+ const {saved}=await setup(page,'owner');await page.goto('/login');await login(page,true);await page.getByRole('link',{name:'Incidencias',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Solicitudes pendientes'})).toBeVisible();await expect(page.getByRole('button',{name:'Aprobar'}).first()).toBeVisible();
+ await page.getByLabel('Nuevo tipo').fill('Visita médica programada');await page.getByRole('button',{name:'Agregar tipo'}).click();await expect(page.getByText('Tipo agregado.')).toBeVisible();
+ await page.getByRole('button',{name:'Desactivar Capacitación externa'}).click();await expect(page.getByText('Tipo desactivado.')).toBeVisible();
+ expect(saved).toEqual([{p_code:null,p_label:'Visita médica programada',p_active:true},{p_code:'custom_1',p_label:'Capacitación externa',p_active:false}]);
+ await page.screenshot({path:'.local/incidents-admin.png',fullPage:true});
 });
 test('login móvil sin desbordamientos',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page);await page.goto('/login');await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();

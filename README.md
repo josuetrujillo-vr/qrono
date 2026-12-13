@@ -64,7 +64,7 @@ El script crea la organización, secreto QR, propietario, documentos placeholder
 
 La aplicación está publicada en https://qrono.pages.dev. Consulta `docs/DESPLIEGUE.md` para actualizarla.
 
-Pages se publica directamente con Wrangler; los pushes a GitHub no despliegan automáticamente. Con las variables públicas de compilación en `.env.production.local` (ignorado por Git) y la sesión Cloudflare autorizada:
+Cada push a `main` que pasa las verificaciones se publica en Pages desde GitHub Actions; las migraciones no se aplican solas. La configuración está en `docs/DESPLIEGUE.md`. Para publicar a mano, con las variables públicas de compilación en `.env.production.local` (ignorado por Git) y la sesión Cloudflare autorizada:
 
 ```powershell
 npm run deploy:pages
@@ -82,8 +82,6 @@ El QR rota por slots de 30 segundos y admite actual/anterior: su validez real es
 
 ## Datos, correcciones y exportaciones
 
-Las personas empleadas pueden solicitar incidencias desde el calendario. Cada solicitud queda pendiente hasta que un administrador la apruebe o rechace; la decisión y el responsable se conservan. El calendario de administración permite consultar las solicitudes de la empresa. Las incidencias no alteran las marcas, no calculan saldos de vacaciones ni nómina y no incluyen adjuntos. El motivo debe evitar información médica detallada. Adopción no forma parte del catálogo actual.
-
 - Las marcas, correcciones, documentos, aceptaciones y auditoría rechazan UPDATE/DELETE/TRUNCATE. Las correcciones no modifican el original. Una inserción administrativa también puede anularse mediante otra corrección.
 - Las marcas se serializan por empleado con advisory lock. El hash incluye la hora UTC con seis decimales; `chain_index` permite un orden inequívoco.
 - El QR prueba posesión del código temporal; una fotografía compartida dentro de su vigencia sigue siendo utilizable. No acredita presencia física por sí solo.
@@ -93,6 +91,19 @@ Las personas empleadas pueden solicitar incidencias desde el calendario. Cada so
 - Los datos de una exportación se obtienen mediante una RPC de lectura en un único snapshot PostgreSQL. El MVP carga el libro completo permitido por RLS en memoria; para historiales grandes conviene pasar agregaciones/exportaciones al servidor.
 - La auditoría de exportación registra la solicitud antes de generar el archivo; no demuestra que el usuario haya completado una descarga.
 - La cadena detecta alteraciones respecto a los hashes guardados; un propietario de PostgreSQL puede desactivar triggers y recalcularla. No existe ancla externa ni certificación de inalterabilidad absoluta.
+
+## Incidencias
+
+Las personas empleadas solicitan incidencias desde un calendario mensual con tipo, fecha inicial y final, horas opcionales y motivo. Cada solicitud queda pendiente, incluidas las vacaciones LFT, hasta que cualquier administrador activo de la misma empresa la apruebe o rechace. Se guarda quién la revisó y cuándo, y no se puede revisar dos veces. La creación, la revisión y los cambios de catálogo quedan en la auditoría.
+
+Cada empresa parte de 18 tipos (sin adopción). En Administración, Incidencias, se pueden agregar tipos, renombrarlos, desactivarlos y volver a activarlos. No se borran, y cada solicitud conserva el nombre que tenía al registrarse.
+
+Limitaciones:
+
+- Las incidencias no crean ni modifican marcas de asistencia.
+- No se calcula nómina, horas extra ni saldos de vacaciones.
+- No hay responsables por tipo ni aprobaciones múltiples.
+- No se admiten adjuntos; el motivo no debe contener información médica detallada.
 
 ## Coste y límites a vigilar
 
