@@ -19,6 +19,7 @@ async function setup(page:Page,role='employee',accepted=true){
   else if(path.endsWith('/organizations'))data=org;
   else if(path.endsWith('/incident_types'))data=types;
   else if(path.endsWith('/incident_requests'))data=requests;
+  else if(path.endsWith('/create_incident_request')){saved.push(input);data='request-2';}
   else if(path.endsWith('/save_incident_type')){saved.push(input);data=input.p_code??'custom_3';}
   else if(path.endsWith('/policy_documents'))data=policies;
   else if(path.endsWith('/policy_acceptances'))data=accepted?policies.map(p=>({document_id:p.id})):[];
@@ -69,7 +70,9 @@ test('administración navega por personas, registros, reportes y configuración'
 test('empleado ve sus incidencias y solo los tipos activos de su empresa, sin desbordar en móvil',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page);await page.goto('/login');await login(page);await page.getByRole('link',{name:'Incidencias',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Incidencias',exact:true})).toBeVisible();await expect(page.getByText('Trámite personal')).toBeVisible();
- await expect(page.getByLabel('Tipo de incidencia').locator('option')).toHaveText(['Permiso con goce de sueldo','Capacitación externa']);
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.locator('.incident-calendar .selected').click();
+ await expect(page.getByLabel('Tipo de incidencia').locator('option:enabled')).toHaveText(['Permiso con goce de sueldo','Capacitación externa']);
  await expect(page.getByRole('heading',{name:'Tipos de incidencia de la empresa'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:'.local/incidents-mobile.png',fullPage:true});
 });
@@ -84,4 +87,31 @@ test('administración revisa pendientes y personaliza el catálogo',async({page}
 test('login móvil sin desbordamientos',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page);await page.goto('/login');await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await expect(page).toHaveTitle('Qrono · Registro de jornada');await expect(page.locator('.brand')).toContainText('qrono');await page.screenshot({path:'.local/login-mobile.png',fullPage:true});
+});
+
+test('calendar requests send only the chosen duration',async({page})=>{
+ const {saved}=await setup(page);await page.goto('/login');await login(page);
+ await page.getByRole('link',{name:'Incidencias'}).click();
+ const day=page.locator('.incident-calendar button:not(.other-month)').nth(5);
+ const date=(await day.getAttribute('aria-label'))!.slice(0,10);
+ await day.hover();await expect(day).toHaveCSS('background-color','rgb(220, 233, 255)');
+ const dialog=page.getByRole('dialog');
+ for(const hourly of [true,false]){
+  await day.click();await expect(dialog).toBeVisible();
+  await dialog.locator('select').selectOption('custom_1');
+  await dialog.getByLabel('Motivo').fill('Trámite personal');
+  await dialog.getByText('Por hora',{exact:true}).click();
+  await dialog.getByLabel('Hora inicial').fill('10:00');
+  await dialog.getByLabel('Hora final').fill('09:00');
+  const submit=dialog.getByText('Enviar solicitud');
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel('Hora final').fill('11:00');
+  const end=date.slice(0,8)+'08';
+  if(!hourly){
+   await dialog.getByText('Por día',{exact:true}).click();
+   await dialog.getByLabel('Fecha final').fill(end);
+  }
+  await submit.click();await expect(dialog).toBeHidden();
+  expect(saved.at(-1)).toMatchObject({p_type:'custom_1',p_start:date,p_end:hourly?date:end,p_start_time:hourly?'10:00':null,p_end_time:hourly?'11:00':null});
+ }
 });
